@@ -1,0 +1,15 @@
+{
+  "name": "judmi-broadcast-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute judmi-broadcast-db --remote --file=./schema.sql",
+    "db:init:local": "wrangler d1 execute judmi-broadcast-db --local --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}

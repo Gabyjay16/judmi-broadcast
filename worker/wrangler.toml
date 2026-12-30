@@ -1,0 +1,37 @@
+name = "judmi-broadcast-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Cloudflare D1 binding (used as `env.DB` in src/index.js)
+[[d1_databases]]
+binding = "DB"
+database_name = "judmi-broadcast-db"
+database_id = "626b4b9d-8114-453c-b8a6-3fa127e67e48"
+
+# ---------------------------------------------------------------------------
+# Non-secret variables (edit freely)
+# ---------------------------------------------------------------------------
+[vars]
+ADMIN_EMAIL = "gabyjay16@gmail.com"
+FRONTEND_URL = "https://judmi-broadcast.pages.dev"
+ALLOWED_ORIGIN = "https://judmi-broadcast.pages.dev"
+
+# ---------------------------------------------------------------------------
+# SECRETS — set with Wrangler (never commit real values):
+#   cd worker
+#   npx wrangler secret put API_SECRET
+#   npx wrangler secret put GOOGLE_CLIENT_ID
+#   npx wrangler secret put GOOGLE_CLIENT_SECRET
+#
+# API_SECRET            -> Bearer token used by /bot (login.js / bot.js) and
+#                          for service-level API access.
+# GOOGLE_CLIENT_ID      -> OAuth 2.0 Web Client ID from Google Cloud Console.
+# GOOGLE_CLIENT_SECRET  -> OAuth 2.0 Web Client Secret from Google Cloud Console.
+#
+# Google Cloud Console -> APIs & Services -> Credentials -> Create Credentials ->
+# OAuth client ID -> Web application.
+# Authorized redirect URI: https://judmi-broadcast-api.<YOUR_SUBDOMAIN>.workers.dev/api/auth/callback
+# (replace with your real Worker URL after first deploy; you can add multiple
+#  redirect URIs, e.g. localhost for `wrangler dev` testing).
+# ---------------------------------------------------------------------------

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Judmi Broadcast — Control Dashboard</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Top bar -->
+  <header class="topbar" id="topbar" hidden>
+    <div class="brand">
+      <div class="brand-mark">JB</div>
+      <div>
+        <div class="brand-name">Judmi Broadcast</div>
+        <div class="brand-sub">Page Monitor &amp; Auto-Commenter</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="user-chip" class="user-chip"></span>
+      <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">⚙</button>
+      <button class="icon-btn" id="btn-logout" title="Sign out" aria-label="Sign out">↪</button>
+    </div>
+  </header>
+
+  <!-- Setup screen (no Worker URL yet) -->
+  <main id="setup-screen" class="screen center-screen" hidden>
+    <div class="card setup-card">
+      <div class="brand-mark big">JB</div>
+      <h1>Judmi Broadcast</h1>
+      <p class="muted">Connect your Cloudflare Worker API to get started.</p>
+      <p class="muted small">Open <strong>Settings</strong> and paste your deployed Worker URL (e.g. <code>https://judmi-broadcast-api.your-name.workers.dev</code>).</p>
+      <button class="btn primary" id="btn-setup-settings">Open Settings</button>
+    </div>
+  </main>
+
+  <!-- Sign-in screen -->
+  <main id="auth-screen" class="screen center-screen" hidden>
+    <div class="card auth-card">
+      <div class="brand-mark big">JB</div>
+      <h1>Judmi Broadcast</h1>
+      <p class="muted">Sign in with your Google account to manage your saved messages, target Facebook Pages, and activity logs.</p>
+      <button class="btn google-btn" id="btn-google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continue with Google
+      </button>
+      <p class="muted small">Your data, messages, and pages are scoped to your own account.</p>
+      <p id="auth-error" class="error-text" hidden></p>
+    </div>
+  </main>
+
+  <!-- Payment wall -->
+  <main id="paywall" class="screen" hidden>
+    <div class="paywall-wrap">
+      <div class="card paywall-card">
+        <div class="paywall-badge">🔒 Activation Required</div>
+        <h1>Unlock Judmi Broadcast</h1>
+        <p class="muted">To use the messaging and Facebook Page monitoring features, complete a payment and upload your receipt screenshot. The admin will review and activate your account.</p>
+
+        <div id="pay-status-banner" class="banner" hidden></div>
+
+        <div class="payment-box">
+          <div class="payment-label">Pay via MTN Mobile Money</div>
+          <div class="payment-number" id="pay-phone">681597837</div>
+          <p class="muted small" id="pay-instructions"></p>
+        </div>
+
+        <form id="pay-form" class="form-grid">
+          <div class="field full">
+            <label>Choose your plan</label>
+            <div class="plan-options" id="plan-options"></div>
+          </div>
+          <div class="field full">
+            <label for="pay-screenshot">Upload payment screenshot (PNG, JPG, WEBP)</label>
+            <input type="file" id="pay-screenshot" accept="image/png,image/jpeg,image/webp" required />
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn primary full-width" id="btn-pay-submit">Submit payment proof</button>
+          </div>
+        </form>
+
+        <div class="divider"></div>
+        <h3>Your payment submissions</h3>
+        <div id="my-payments" class="list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Main dashboard -->
+  <main id="dashboard" class="screen" hidden>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="messages">Saved Messages</button>
+      <button class="tab" data-tab="pages">Target Pages</button>
+      <button class="tab" data-tab="logs">Activity Logs</button>
+      <button class="tab admin-only" data-tab="admin" hidden>Admin Panel</button>
+    </nav>
+
+    <!-- Saved Messages -->
+    <section class="tab-panel active" id="panel-messages">
+      <div class="grid-two">
+        <div class="card">
+          <h2 id="msg-form-title">New Message</h2>
+          <form id="msg-form" class="form-grid">
+            <input type="hidden" id="msg-id" />
+            <div class="field full">
+              <label for="msg-title">Title (optional)</label>
+              <input type="text" id="msg-title" placeholder="e.g. Launch announcement" maxlength="120" />
+            </div>
+            <div class="field full">
+              <label for="msg-body">Message text</label>
+              <textarea id="msg-body" rows="5" placeholder="Write the comment that will be posted on new posts..." required></textarea>
+            </div>
+            <div class="field full row-actions">
+              <button type="submit" class="btn primary" id="btn-msg-save">Save Message</button>
+              <button type="button" class="btn ghost" id="btn-msg-cancel" hidden>Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Your Saved Messages</h2>
+            <button class="btn small ghost" id="btn-msg-refresh">Refresh</button>
+          </div>
+          <div id="msg-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Target Pages -->
+    <section class="tab-panel" id="panel-pages">
+      <div class="grid-two">
+        <div class="card">
+          <h2 id="page-form-title">Add Target Page</h2>
+          <form id="page-form" class="form-grid">
+            <input type="hidden" id="page-id" />
+            <div class="field full">
+              <label for="page-name">Page Name</label>
+              <input type="text" id="page-name" placeholder="e.g. Judmi Broadcast" required maxlength="120" />
+            </div>
+            <div class="field full">
+              <label for="page-url">Facebook Page URL</label>
+              <input type="url" id="page-url" placeholder="https://www.facebook.com/YourPageName" required />
+            </div>
+            <div class="field full">
+              <label for="page-message">Assigned Message</label>
+              <select id="page-message" required></select>
+              <small class="muted">Create a saved message first if the dropdown is empty.</small>
+            </div>
+            <div class="field full checkbox-field">
+              <label><input type="checkbox" id="page-active" checked /> Active (bot monitors this page)</label>
+            </div>
+            <div class="field full row-actions">
+              <button type="submit" class="btn primary" id="btn-page-save">Save Target Page</button>
+              <button type="button" class="btn ghost" id="btn-page-cancel" hidden>Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>Monitored Pages</h2>
+            <button class="btn small ghost" id="btn-page-refresh">Refresh</button>
+          </div>
+          <div id="page-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Activity Logs -->
+    <section class="tab-panel" id="panel-logs">
+      <div class="card">
+        <div class="card-head">
+          <h2>Recently Commented Posts <span class="muted small">(50 most recent)</span></h2>
+          <button class="btn small ghost" id="btn-logs-refresh">Refresh</button>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th class="admin-only-col" hidden>User</th>
+                <th>Facebook Page</th>
+                <th>Post</th>
+                <th>Comment</th>
+              </tr>
+            </thead>
+            <tbody id="logs-body"><tr><td colspan="5" class="muted">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Panel -->
+    <section class="tab-panel" id="panel-admin">
+      <div class="admin-sections">
+        <div class="card">
+          <div class="card-head">
+            <h2>Payment Approvals</h2>
+            <button class="btn small ghost" id="btn-admin-refresh">Refresh</button>
+          </div>
+          <div id="admin-payments" class="list"></div>
+        </div>
+
+        <div class="card">
+          <h2>Payment Settings</h2>
+          <form id="settings-form" class="form-grid">
+            <div class="field">
+              <label for="set-phone">MTN Payment Number</label>
+              <input type="text" id="set-phone" required />
+            </div>
+            <div class="field">
+              <label for="set-currency">Currency</label>
+              <input type="text" id="set-currency" placeholder="XAF" required />
+            </div>
+            <div class="field">
+              <label for="set-weekly-price">Weekly Price</label>
+              <input type="text" id="set-weekly-price" required />
+            </div>
+            <div class="field checkbox-field align-bottom">
+              <label><input type="checkbox" id="set-weekly-enabled" /> Weekly plan enabled</label>
+            </div>
+            <div class="field">
+              <label for="set-monthly-price">Monthly Price</label>
+              <input type="text" id="set-monthly-price" required />
+            </div>
+            <div class="field checkbox-field align-bottom">
+              <label><input type="checkbox" id="set-monthly-enabled" /> Monthly plan enabled</label>
+            </div>
+            <div class="field full">
+              <label for="set-instructions">Payment instructions shown to users</label>
+              <textarea id="set-instructions" rows="3"></textarea>
+            </div>
+            <div class="field full">
+              <button type="submit" class="btn primary">Save Payment Settings</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Users</h2>
+            <span class="muted small" id="admin-user-count"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="table">
+              <thead>
+                <tr><th>User</th><th>Status</th><th>Plan</th><th>Pages</th><th>Messages</th><th>Comments</th><th>Action</th></tr>
+              </thead>
+              <tbody id="admin-users-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>All Monitored Pages (by user)</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="table">
+              <thead><tr><th>User</th><th>Page</th><th>URL</th><th>Status</th></tr></thead>
+              <tbody id="admin-pages-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>All Comments Posted (by user)</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="table">
+              <thead><tr><th>Time</th><th>User</th><th>Page</th><th>Post</th><th>Comment</th></tr></thead>
+              <tbody id="admin-logs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">Connection Settings</h2>
+        <button class="icon-btn" id="btn-settings-close" aria-label="Close">✕</button>
+      </div>
+      <form id="settings-form-modal" class="form-grid">
+        <div class="field full">
+          <label for="cfg-url">Worker API URL</label>
+          <input type="url" id="cfg-url" placeholder="https://judmi-broadcast-api.your-name.workers.dev" required />
+          <small class="muted">Deployed Cloudflare Worker URL (no trailing slash).</small>
+        </div>
+        <div class="field full">
+          <label for="cfg-secret">API_SECRET <span class="muted small">(optional — used by the local bot)</span></label>
+          <input type="password" id="cfg-secret" placeholder="Only enter if you are the admin" autocomplete="off" />
+          <small class="muted">Stored only in this browser's localStorage. Never share it with regular users.</small>
+        </div>
+        <div class="field full row-actions">
+          <button type="submit" class="btn primary">Save Settings</button>
+          <button type="button" class="btn ghost" id="btn-settings-test">Save &amp; Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Screenshot preview modal -->
+  <div class="modal-backdrop" id="image-modal" hidden>
+    <div class="modal image-modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>Payment Screenshot</h2>
+        <button class="icon-btn" id="btn-image-close" aria-label="Close">✕</button>
+      </div>
+      <img id="image-preview" alt="Payment proof screenshot" />
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
