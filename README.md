@@ -7,6 +7,8 @@ A **$0/month** Facebook Page Monitor & Auto-Commenter built on Cloudflare (Pages
 - **Payment wall:** new users must pay to MTN **681597837**, upload a payment screenshot, and wait for admin approval before using any messaging/monitoring features.
 - **Admin dashboard:** approve/reject payment screenshots, set weekly/monthly plans & prices & MTN number, delete users, and see exactly what every user is posting and which Facebook Pages they monitor.
 
+**Deployed instance:** Dashboard https://judmi-broadcast.pages.dev · API https://judmi-broadcast-api.gabyjay16.workers.dev · Google Cloud project `judmi-broadcast-16` (app in production) · D1 `judmi-broadcast-db`.
+
 ```
 /worker     Cloudflare Worker API + D1 schema
 /frontend   Cloudflare Pages single-page control dashboard (no build step)
