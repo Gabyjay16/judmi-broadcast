@@ -44,7 +44,12 @@ async function isLoggedIn(page) {
   console.log('Log in manually with your secondary Facebook account, then wait a few seconds.');
   console.log('Your session will be saved to bot/auth.json (never commit this file).\n');
 
-  const browser = await chromium.launch({ headless: false, args: LOW_MEMORY_ARGS });
+  let browser;
+  try {
+    browser = await chromium.launch({ headless: false, channel: 'chrome', args: LOW_MEMORY_ARGS });
+  } catch {
+    browser = await chromium.launch({ headless: false, args: LOW_MEMORY_ARGS });
+  }
   try {
     const context = await browser.newContext({ viewport: { width: 1100, height: 760 } });
     const page = await context.newPage();

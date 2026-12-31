@@ -205,7 +205,13 @@ async function main() {
   log(`Worker: ${WORKER_URL} | Loop: ${LOOP_MS / 1000}s | Headless: ${HEADLESS}`);
 
   // ONE browser, ONE context, ONE tab for the whole lifetime of the process.
-  browser = await chromium.launch({ headless: HEADLESS, args: LOW_MEMORY_ARGS });
+  // Prefer the installed Google Chrome (no 300MB download on flaky networks),
+  // fall back to Playwright's bundled Chromium.
+  try {
+    browser = await chromium.launch({ headless: HEADLESS, channel: 'chrome', args: LOW_MEMORY_ARGS });
+  } catch {
+    browser = await chromium.launch({ headless: HEADLESS, args: LOW_MEMORY_ARGS });
+  }
   const context = await browser.newContext({ storageState, viewport: { width: 1024, height: 720 } });
   const page = await context.newPage();
   page.setDefaultTimeout(PAGE_TIMEOUT_MS);
