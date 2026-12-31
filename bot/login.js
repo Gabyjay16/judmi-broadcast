@@ -11,7 +11,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const AUTH_FILE = path.join(__dirname, 'auth.json');
-const LOGIN_TIMEOUT_MS = 5 * 60 * 1000; // 5 minutes to sign in manually
+const LOGIN_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes to sign in manually
 
 const LOW_MEMORY_ARGS = [
   '--no-sandbox',
@@ -29,12 +29,19 @@ const LOW_MEMORY_ARGS = [
 ];
 
 async function isLoggedIn(page) {
+  if (page.url().includes('/login') || page.url().includes('checkpoint')) return false;
   return page.evaluate(() => {
+    // Logged-out pages show a login form; logged-in pages show the app shell.
+    const hasLoginForm = Boolean(document.querySelector('input[name="pass"], input[id="pass"]'));
+    if (hasLoginForm) return false;
+    const nav =
+      document.querySelector('[aria-label="Facebook"]') ||
+      document.querySelector('[aria-label="Account"]') ||
+      document.querySelector('[aria-label="Menu"]') ||
+      document.querySelector('a[href="/me/"], a[href*="profile.php?id="]') ||
+      document.querySelector('[data-testid="left_nav_menu"]');
     const hasUserCookie = document.cookie.includes('c_user=');
-    const hasHomeNav = Boolean(
-      document.querySelector('[aria-label="Facebook"], [aria-label="Home"], #home_link, [data-testid="left_nav_menu"]')
-    );
-    return hasUserCookie && hasHomeNav;
+    return Boolean(nav) || hasUserCookie;
   });
 }
 
@@ -65,7 +72,7 @@ async function isLoggedIn(page) {
     }
 
     if (!loggedIn) {
-      throw new Error('Login was not detected within 5 minutes. Run `node login.js` again.');
+      throw new Error('Login was not detected within 10 minutes. Run `node login.js` again.');
     }
 
     // Allow Facebook to finish setting cookies after login.
